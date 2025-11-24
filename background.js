@@ -1,6 +1,5 @@
 // Almacenar el estado de la grabación
 let isRecording = false;
-let currentStreamId = null;
 
 // Escuchar mensajes desde content script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -24,74 +23,39 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
-// Función para iniciar la grabación de pantalla usando desktopCapture
+// Función para iniciar la grabación de pantalla usando getDisplayMedia
 async function startScreenRecording(tabId) {
   try {
-    // Usar chrome.desktopCapture para obtener un streamId
-    // Este API es más potente y da más control sobre las fuentes
-    const sources = ['screen', 'window', 'tab', 'audio'];
+    // Inyectar script para capturar pantalla en el contexto de la página
+    await chrome.scripting.executeScript({
+      target: { tabId: tabId },
+      func: captureScreenWithGetDisplayMedia
+    });
 
-    // Obtener el tab completo
-    const tab = await chrome.tabs.get(tabId);
-
-    chrome.desktopCapture.chooseDesktopMedia(
-      sources,
-      tab,
-      async (streamId, options) => {
-        if (!streamId) {
-          console.error('Usuario canceló la selección o ocurrió un error');
-          return;
-        }
-
-        console.log('StreamId obtenido:', streamId);
-        console.log('Opciones:', options);
-        currentStreamId = streamId;
-
-        // Inyectar script para capturar con el streamId
-        await chrome.scripting.executeScript({
-          target: { tabId: tabId },
-          func: captureScreenWithStreamId,
-          args: [streamId, options]
-        });
-
-        isRecording = true;
-        console.log('Grabación iniciada con desktopCapture');
-      }
-    );
+    isRecording = true;
+    console.log('Grabación iniciada con getDisplayMedia');
   } catch (error) {
     console.error('Error al iniciar la grabación:', error);
     throw error;
   }
 }
 
-// Función que se ejecuta en el contexto de la página con el streamId
-async function captureScreenWithStreamId(streamId, captureOptions) {
-  console.log('Iniciando captura con streamId:', streamId);
-  console.log('Opciones de captura:', captureOptions);
+// Función que se ejecuta en el contexto de la página
+async function captureScreenWithGetDisplayMedia() {
+  console.log('Iniciando captura con getDisplayMedia');
 
   try {
     // 1. Capturar pantalla/escritorio con audio del sistema
-    const desktopStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        mandatory: {
-          chromeMediaSource: 'desktop',
-          chromeMediaSourceId: streamId
-        }
-      },
+    const desktopStream = await navigator.mediaDevices.getDisplayMedia({
       video: {
-        mandatory: {
-          chromeMediaSource: 'desktop',
-          chromeMediaSourceId: streamId,
-          maxWidth: 3840,
-          maxHeight: 2160,
-          minWidth: 1280,
-          minHeight: 720
-        },
-        optional: [
-          { maxFrameRate: 60 },
-          { minFrameRate: 30 }
-        ]
-      }
+        displaySurface: 'monitor', // Preferir monitor (pantalla completa)
+        width: { ideal: 1920, max: 3840 },
+        height: { ideal: 1080, max: 2160 },
+        frameRate: { ideal: 30, max: 60 }
+      },
+      audio: true, // Capturar audio del sistema
+      surfaceSwitching: 'exclude', // No permitir cambiar de pantalla durante grabación
+      monitorTypeSurfaces: 'include' // Incluir monitores en las opciones
     });
 
     console.log('✅ Stream de escritorio obtenido');
@@ -298,51 +262,47 @@ async function captureScreenWithStreamId(streamId, captureOptions) {
     };
 
     if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+      console.warn('VP9 no soportado, probando VP8...');
       options.mimeType = 'video/webm;codecs=vp8,opus';
-      options.videoBitsPerSecond = 5000000; // 5 Mbps
-      options.audioBitsPerSecond = 192000; // 192 kbps
+      options.videoBitsPerSecond = 5000000; // 5 Mbps para VP8
+      options.audioBitsPerSecond = 192000;
 
       if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-        options.mimeType = 'video/webm;codecs=vp8';
-        options.videoBitsPerSecond = 3000000; // 3 Mbps
-        options.audioBitsPerSecond = 128000; // 128 kbps
-
-        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-          options.mimeType = 'video/webm';
-          delete options.videoBitsPerSecond;
-          delete options.audioBitsPerSecond;
-        }
+        console.warn('VP8 con opus no soportado, usando formato por defecto...');
+        options.mimeType = 'video/webm';
+        options.videoBitsPerSecond = 3000000;
+        options.audioBitsPerSecond = 128000;
       }
     }
 
-    console.log('Configuración de MediaRecorder:', options);
+    console.log('Usando codec:', options.mimeType);
+    console.log('Bitrate de video:', options.videoBitsPerSecond);
+    console.log('Bitrate de audio:', options.audioBitsPerSecond);
 
-    window.mediaRecorder = new MediaRecorder(combinedStream, options);
+    const mediaRecorder = new MediaRecorder(combinedStream, options);
+    window.mediaRecorder = mediaRecorder;
 
-    window.mediaRecorder.ondataavailable = (event) => {
-      if (event.data.size > 0) {
+    mediaRecorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) {
         window.recordedChunks.push(event.data);
-        console.log('Chunk grabado:', event.data.size, 'bytes');
       }
     };
 
-    window.mediaRecorder.onstop = () => {
+    mediaRecorder.onstop = () => {
       console.log('Procesando grabación...');
       console.log('Total chunks:', window.recordedChunks.length);
 
-      const blob = new Blob(window.recordedChunks, { type: 'video/webm' });
-      console.log('Tamaño total del video:', blob.size, 'bytes', '(' + (blob.size / 1024 / 1024).toFixed(2) + ' MB)');
-
+      const blob = new Blob(window.recordedChunks, { type: options.mimeType });
       const url = URL.createObjectURL(blob);
+
+      // Obtener tamaño del archivo
+      const sizeInMB = (blob.size / (1024 * 1024)).toFixed(1);
+      console.log('Tamaño total del video:', sizeInMB, 'MB');
+
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-
-      // Generar nombre de archivo con fecha y hora
-      const now = new Date();
-      const timestamp = now.toISOString().replace(/[:.]/g, '-').slice(0, -5);
-      a.download = `screen-recording-${timestamp}.webm`;
-
+      a.download = `screen-recording-${new Date().toISOString().replace(/:/g, '-')}.webm`;
       document.body.appendChild(a);
       a.click();
 
@@ -353,7 +313,7 @@ async function captureScreenWithStreamId(streamId, captureOptions) {
 
       console.log('Video descargado:', a.download);
 
-      // Detener todos los streams
+      // Detener streams
       if (window.desktopStream) {
         window.desktopStream.getTracks().forEach(track => {
           track.stop();
@@ -374,151 +334,156 @@ async function captureScreenWithStreamId(streamId, captureOptions) {
         console.log('AudioContext cerrado');
       }
 
-      // Limpiar
-      window.screenRecordingStream = null;
-      window.desktopStream = null;
-      window.micStream = null;
-      window.audioContext = null;
+      // Limpiar chunks
       window.recordedChunks = [];
-    };
 
-    window.mediaRecorder.onerror = (event) => {
-      console.error('Error en MediaRecorder:', event.error);
+      // Remover indicador
+      const indicator = document.getElementById('screen-recording-indicator');
+      if (indicator) {
+        indicator.remove();
+      }
 
-      const errorMsg = document.createElement('div');
-      errorMsg.style.cssText = `
+      // Limpiar timer
+      if (window.recordingTimer) {
+        clearInterval(window.recordingTimer);
+        window.recordingTimer = null;
+      }
+
+      // Mostrar mensaje de éxito
+      const successMsg = document.createElement('div');
+      successMsg.style.cssText = `
         position: fixed;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        padding: 25px 35px;
-        background-color: #f44336;
+        padding: 30px 40px;
+        background-color: #4caf50;
         color: white;
         border-radius: 12px;
         font-family: Arial, sans-serif;
-        font-size: 16px;
-        z-index: 999999;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        font-size: 18px;
+        z-index: 9999999;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.4);
         text-align: center;
+        max-width: 450px;
       `;
-      errorMsg.innerHTML = `
-        <strong>❌ Error en la Grabación</strong><br>
-        <span style="font-size: 14px; margin-top: 10px; display: block;">${event.error}</span>
+      successMsg.innerHTML = `
+        <div style="font-size: 48px; margin-bottom: 10px;">✅</div>
+        <strong style="font-size: 20px;">Grabación Finalizada</strong><br>
+        <span style="font-size: 14px; margin-top: 10px; display: block;">
+          Video guardado correctamente (${sizeInMB} MB)
+        </span>
       `;
-      document.body.appendChild(errorMsg);
-      setTimeout(() => errorMsg.remove(), 5000);
+      document.body.appendChild(successMsg);
+      setTimeout(() => successMsg.remove(), 4000);
     };
 
-    // Grabar en chunks cada segundo para mayor estabilidad
-    window.mediaRecorder.start(1000);
+    mediaRecorder.onerror = (event) => {
+      console.error('Error en MediaRecorder:', event.error);
+    };
+
+    // Iniciar grabación con chunks cada segundo
+    mediaRecorder.start(1000);
     console.log('MediaRecorder iniciado');
-    console.log('Estado:', window.mediaRecorder.state);
-    console.log('Codec:', options.mimeType);
-    console.log('Video Bitrate:', options.videoBitsPerSecond || 'automático');
-    console.log('Audio Bitrate:', options.audioBitsPerSecond || 'automático');
 
-    // Crear indicador visual detallado
-    if (!document.getElementById('screen-recording-indicator')) {
-      const indicator = document.createElement('div');
-      indicator.id = 'screen-recording-indicator';
-      indicator.style.cssText = `
-        position: fixed;
-        top: 10px;
-        right: 10px;
-        padding: 18px 22px;
-        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
-        color: white;
-        border-radius: 12px;
-        font-family: Arial, sans-serif;
-        font-size: 13px;
-        z-index: 999999;
-        box-shadow: 0 6px 20px rgba(244, 67, 54, 0.5);
+    // Crear indicador visual mejorado
+    const indicator = document.createElement('div');
+    indicator.id = 'screen-recording-indicator';
+    indicator.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      background: linear-gradient(135deg, #ff1744 0%, #f50057 100%);
+      color: white;
+      border-radius: 30px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      z-index: 9999998;
+      box-shadow: 0 8px 20px rgba(255, 23, 68, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.3s ease-out;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    `;
+
+    // Añadir estilos de animación
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from {
+          transform: translateX(400px);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+      .recording-pulse {
         animation: pulse 1.5s infinite;
-        user-select: none;
-        border: 2px solid rgba(255, 255, 255, 0.3);
-        max-width: 280px;
-      `;
+      }
+    `;
+    document.head.appendChild(style);
 
-      const audioStatus = [];
-      if (desktopAudioTracks.length > 0) audioStatus.push('🔊 Escritorio');
-      if (micAudioTracks.length > 0) audioStatus.push('🎤 Micrófono');
-      const audioText = audioStatus.length > 0 ? audioStatus.join(' + ') : '❌ Sin audio';
-
-      indicator.innerHTML = `
-        <div style="font-weight: bold; font-size: 15px; margin-bottom: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
-          ⏺ GRABANDO PANTALLA
-        </div>
-        <div style="font-size: 11px; opacity: 0.95; line-height: 1.7;">
-          📺 Fuente: <strong>${sourceType}</strong><br>
-          ${audioText}<br>
-          🎥 ${settings.width}x${settings.height}<br>
-          💾 ${(options.videoBitsPerSecond / 1000000).toFixed(1)} Mbps
-        </div>
-        <div style="font-size: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.3); opacity: 0.9; line-height: 1.5;">
-          ⚠️ NO uses "Dejar de compartir"<br>
-          ✅ Usa el botón del sitio
-        </div>
-      `;
-
-      const style = document.createElement('style');
-      style.textContent = `
-        @keyframes pulse {
-          0%, 100% {
-            opacity: 1;
-            transform: scale(1);
-            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.5);
-          }
-          50% {
-            opacity: 0.9;
-            transform: scale(1.03);
-            box-shadow: 0 8px 25px rgba(244, 67, 54, 0.7);
-          }
-        }
-      `;
-      document.head.appendChild(style);
-      document.body.appendChild(indicator);
-
-      // Contador de tiempo mejorado
-      let seconds = 0;
-      window.recordingTimer = setInterval(() => {
-        seconds++;
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        const secs = seconds % 60;
-
-        let timeStr = '';
-        if (hours > 0) {
-          timeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        } else {
-          timeStr = `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        const timeDisplay = indicator.querySelector('.time-display') || (() => {
-          const div = document.createElement('div');
-          div.className = 'time-display';
-          div.style.cssText = `
-            font-size: 22px;
-            font-weight: bold;
-            margin-top: 10px;
-            font-family: 'Courier New', monospace;
-            text-align: center;
-            background: rgba(0,0,0,0.2);
-            padding: 6px;
-            border-radius: 6px;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
-          `;
-          indicator.appendChild(div);
-          return div;
-        })();
-
-        timeDisplay.textContent = timeStr;
-      }, 1000);
+    // Determinar el estado de audio para el indicador
+    let audioStatus = '';
+    if (desktopAudioTracks.length > 0 && micAudioTracks.length > 0) {
+      audioStatus = '🔊 Escritorio + 🎤 Micrófono';
+    } else if (desktopAudioTracks.length > 0) {
+      audioStatus = '🔊 Escritorio';
+    } else if (micAudioTracks.length > 0) {
+      audioStatus = '🎤 Micrófono';
+    } else {
+      audioStatus = '❌ Sin audio';
     }
 
-  } catch (error) {
-    console.error('Error al capturar pantalla con desktopCapture:', error);
+    indicator.innerHTML = `
+      <span class="recording-pulse" style="font-size: 20px;">🔴</span>
+      <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px;">
+        <div style="font-size: 16px; font-weight: 700;">
+          Grabando: <span id="recording-timer">00:00</span>
+        </div>
+        <div style="font-size: 11px; font-weight: 500; opacity: 0.95; display: flex; flex-direction: column; gap: 2px;">
+          <div>🎯 ${sourceType}</div>
+          <div>${audioStatus}</div>
+          <div>📐 ${settings.width}x${settings.height}</div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(indicator);
 
-    // Mostrar error detallado al usuario
+    // Contador de tiempo
+    let seconds = 0;
+    window.recordingTimer = setInterval(() => {
+      seconds++;
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+
+      const timerElement = document.getElementById('recording-timer');
+      if (timerElement) {
+        if (hours > 0) {
+          timerElement.textContent =
+            `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        } else {
+          timerElement.textContent =
+            `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+      }
+    }, 1000);
+
+  } catch (error) {
+    console.error('Error al capturar pantalla:', error);
+
+    // Mostrar mensaje de error al usuario
     const errorMsg = document.createElement('div');
     errorMsg.style.cssText = `
       position: fixed;
@@ -531,135 +496,57 @@ async function captureScreenWithStreamId(streamId, captureOptions) {
       border-radius: 12px;
       font-family: Arial, sans-serif;
       font-size: 16px;
-      z-index: 999999;
+      z-index: 9999999;
       box-shadow: 0 10px 30px rgba(0,0,0,0.4);
       text-align: center;
       max-width: 500px;
     `;
 
+    let errorText = 'Error desconocido';
     if (error.name === 'NotAllowedError') {
-      errorMsg.innerHTML = `
-        <strong style="font-size: 20px;">❌ Permiso Denegado</strong><br>
-        <span style="font-size: 14px; margin-top: 12px; display: block;">
-          Debes permitir el acceso a la pantalla y/o micrófono para grabar.<br>
-          <strong>IMPORTANTE:</strong> Selecciona "Pantalla completa" con audio del sistema.
-        </span>
-      `;
+      errorText = 'Permiso denegado. Debes permitir el acceso a la pantalla.';
     } else if (error.name === 'NotFoundError') {
-      errorMsg.innerHTML = `
-        <strong style="font-size: 20px;">❌ Fuente No Encontrada</strong><br>
-        <span style="font-size: 14px; margin-top: 12px; display: block;">
-          No se detectó ninguna pantalla disponible para grabar.<br>
-          El streamId puede haber expirado o ser inválido.
-        </span>
-      `;
+      errorText = 'No se encontró ninguna pantalla para capturar.';
     } else if (error.name === 'AbortError') {
-      errorMsg.innerHTML = `
-        <strong style="font-size: 20px;">❌ Captura Cancelada</strong><br>
-        <span style="font-size: 14px; margin-top: 12px; display: block;">
-          Usuario canceló la selección de pantalla.
-        </span>
-      `;
+      errorText = 'Cancelaste la selección de pantalla.';
     } else {
-      errorMsg.innerHTML = `
-        <strong style="font-size: 20px;">❌ Error al Grabar</strong><br>
-        <span style="font-size: 14px; margin-top: 12px; display: block;">
-          ${error.name}: ${error.message}
-        </span>
-      `;
+      errorText = error.message || error.toString();
     }
 
+    errorMsg.innerHTML = `
+      <strong style="font-size: 20px;">❌ Error</strong><br>
+      <span style="font-size: 14px; margin-top: 10px; display: block;">
+        ${errorText}
+      </span>
+    `;
     document.body.appendChild(errorMsg);
-    setTimeout(() => errorMsg.remove(), 7000);
+    setTimeout(() => errorMsg.remove(), 5000);
+
+    throw error;
   }
 }
 
 // Función para detener la grabación
 async function stopScreenRecording() {
   try {
-    // Obtener la pestaña activa
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    // Inyectar script para detener la grabación en el contexto de la página
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tabId = tabs[0].id;
 
-    if (!tab) {
-      throw new Error('No se encontró la pestaña activa');
-    }
-
-    // Inyectar script para detener la grabación
     await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: { tabId: tabId },
       func: () => {
         if (window.mediaRecorder && window.mediaRecorder.state !== 'inactive') {
-          console.log('Deteniendo grabación...');
           window.mediaRecorder.stop();
-
-          // Limpiar timer
-          if (window.recordingTimer) {
-            clearInterval(window.recordingTimer);
-            window.recordingTimer = null;
-          }
-
-          // Actualizar indicador
-          const indicator = document.getElementById('screen-recording-indicator');
-          if (indicator) {
-            indicator.style.animation = 'none';
-            indicator.style.background = 'linear-gradient(135deg, #4CAF50 0%, #2e7d32 100%)';
-            indicator.style.boxShadow = '0 6px 20px rgba(76, 175, 80, 0.5)';
-            indicator.innerHTML = `
-              <div style="font-weight: bold; font-size: 18px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
-                ✅ Grabación Finalizada
-              </div>
-              <div style="font-size: 14px; margin-top: 8px;">
-                Procesando y descargando video...
-              </div>
-            `;
-
-            setTimeout(() => {
-              indicator.style.transition = 'opacity 0.5s, transform 0.5s';
-              indicator.style.opacity = '0';
-              indicator.style.transform = 'scale(0.8)';
-              setTimeout(() => indicator.remove(), 500);
-            }, 3000);
-          }
+          console.log('MediaRecorder detenido manualmente');
         } else {
-          console.warn('No hay grabación activa para detener');
-
-          // Mostrar mensaje informativo
-          const msg = document.createElement('div');
-          msg.style.cssText = `
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 25px 35px;
-            background-color: #ff9800;
-            color: white;
-            border-radius: 12px;
-            font-family: Arial, sans-serif;
-            font-size: 16px;
-            z-index: 999999;
-            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4);
-            text-align: center;
-          `;
-          msg.innerHTML = `
-            <strong style="font-size: 18px;">⚠️ No hay grabación activa</strong><br>
-            <span style="font-size: 14px; margin-top: 10px; display: block;">
-              Primero debes iniciar una grabación.
-            </span>
-          `;
-          document.body.appendChild(msg);
-          setTimeout(() => {
-            msg.style.transition = 'opacity 0.5s';
-            msg.style.opacity = '0';
-            setTimeout(() => msg.remove(), 500);
-          }, 3000);
+          console.warn('No hay grabación activa');
         }
       }
     });
 
     isRecording = false;
-    currentStreamId = null;
-    console.log('Comando de detención enviado');
-
+    console.log('Grabación detenida');
   } catch (error) {
     console.error('Error al detener la grabación:', error);
     throw error;

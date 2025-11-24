@@ -2,8 +2,8 @@
 
 ## ✅ Estado Actual
 
-**Versión**: 1.2.0
-**Último error corregido**: "Missing required property 'active'" ✅
+**Versión**: 1.3.0
+**Último cambio**: Migración a `getDisplayMedia` (API estándar web) ✅
 **Estado**: **LISTO PARA USAR**
 
 ---
@@ -12,12 +12,12 @@
 
 ### 1️⃣ Recargar la Extensión
 
-**MUY IMPORTANTE**: Primero recarga la extensión para aplicar la última corrección.
+**MUY IMPORTANTE**: Primero recarga la extensión para aplicar los cambios.
 
 1. Abre: `chrome://extensions/`
 2. Encuentra: "Screen Recorder for Specific Site"
 3. Clic en: 🔄 (botón recargar)
-4. Verifica: Debe decir "v1.2.0"
+4. Verifica: Debe decir "v1.3.0"
 
 ---
 
@@ -115,7 +115,7 @@ Deberías ver en la **esquina superior derecha**:
 
 ## 📋 Checklist Rápido
 
-- [ ] ✅ Extensión recargada (v1.2.0)
+- [ ] ✅ Extensión recargada (v1.3.0)
 - [ ] ✅ Servidor demo corriendo (`localhost:8080`)
 - [ ] ✅ Extensión configurada (URL + Selector)
 - [ ] ✅ Página demo abierta
@@ -190,7 +190,7 @@ Solución: Recarga la extensión
 ```
 Solución:
 1. F12 → Console → Copia el error
-2. Verifica que sea v1.2.0
+2. Verifica que sea v1.3.0
 3. Consulta TESTING-GUIDE.md
 ```
 
@@ -202,7 +202,7 @@ Si algo no funciona después de seguir esta guía:
 
 1. **Lee los logs** (F12 → Console)
 2. **Consulta** [TESTING-GUIDE.md](TESTING-GUIDE.md)
-3. **Verifica** que sea versión 1.2.0
+3. **Verifica** que sea versión 1.3.0
 4. **Reporta** el error con:
    - Navegador y versión
    - URL donde probaste
@@ -227,7 +227,7 @@ Ahora puedes:
 ---
 
 **Documento creado**: 2024-11-24
-**Extensión versión**: 1.2.0
+**Extensión versión**: 1.3.0
 **Tiempo estimado**: 5 minutos
 
 ---
@@ -236,7 +236,6 @@ Ahora puedes:
 
 - [README.md](README.md) - Documentación completa
 - [TESTING-GUIDE.md](TESTING-GUIDE.md) - Guía detallada de pruebas
-- [LATEST-FIX.md](LATEST-FIX.md) - Última corrección aplicada
+- [MIGRACION-A-GETDISPLAYMEDIA.md](MIGRACION-A-GETDISPLAYMEDIA.md) - Por qué usamos getDisplayMedia
 - [AUDIO-MIXING.md](AUDIO-MIXING.md) - Sistema de mezcla de audio
 - [CHANGELOG.md](CHANGELOG.md) - Historial de cambios
-- [VENTAJAS-DESKTOPCAPTURE.md](VENTAJAS-DESKTOPCAPTURE.md) - Por qué usamos desktopCapture

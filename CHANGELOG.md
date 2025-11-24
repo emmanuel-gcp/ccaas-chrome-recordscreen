@@ -1,5 +1,54 @@
 # 📝 Historial de Cambios
 
+## [1.3.0] - 2024 - VUELTA A getDisplayMedia
+
+### 🔄 CAMBIO MAYOR
+- **Revertido a `navigator.mediaDevices.getDisplayMedia()`**
+  - Eliminado uso de `chrome.desktopCapture` API
+  - Simplificación del código y flujo de captura
+  - Ya no requiere permiso `desktopCapture` en manifest.json
+  - Compatibilidad mejorada con estándares web
+
+### ✨ Ventajas de getDisplayMedia
+- ✅ API estándar de web (no específica de Chrome)
+- ✅ Código más simple y directo
+- ✅ Menos permisos requeridos
+- ✅ Diálogo de selección nativo del navegador
+- ✅ Mismo nivel de calidad (8 Mbps VP9)
+
+### 🔧 Cambios Técnicos
+- Eliminada función `captureScreenWithStreamId`
+- Nueva función `captureScreenWithGetDisplayMedia` más simple
+- Eliminado proceso de obtención de streamId intermedio
+- Captura directa con `getDisplayMedia({ video: true, audio: true })`
+- Mantenida toda la funcionalidad de mezcla de audio
+
+### 📋 Configuración de Video
+```javascript
+video: {
+  displaySurface: 'monitor',
+  width: { ideal: 1920, max: 3840 },
+  height: { ideal: 1080, max: 2160 },
+  frameRate: { ideal: 30, max: 60 }
+}
+```
+
+### 🎤 Sistema de Audio Mantenido
+- ✅ Captura de audio del escritorio
+- ✅ Captura de audio del micrófono
+- ✅ Mezcla en tiempo real con Web Audio API
+- ✅ AudioContext con gain nodes
+- ✅ Alta calidad: 48kHz, 2 canales
+- ✅ Bitrate: 256 kbps
+
+### 📝 Notas de Actualización
+- **REQUIERE** recargar la extensión después de actualizar
+- El permiso `desktopCapture` ha sido eliminado del manifest
+- Todas las funcionalidades anteriores se mantienen
+- El comportamiento para el usuario es idéntico
+
+---
+
 ## [1.2.0] - 2024 - AUDIO MIXING: Escritorio + Micrófono
 
 ### 🎤 NUEVA CARACTERÍSTICA MAYOR

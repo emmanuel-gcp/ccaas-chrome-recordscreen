@@ -1,6 +1,6 @@
 # Screen Recorder Extension for Chrome
 
-## 🎯 v1.2.0 - ✅ LISTO PARA USAR
+## 🎯 v1.3.0 - ✅ LISTO PARA USAR
 
 Extensión de Chrome que permite grabar la pantalla completa del escritorio cuando se hace clic en un botón específico en un sitio web determinado.
 
@@ -28,7 +28,7 @@ Extensión de Chrome que permite grabar la pantalla completa del escritorio cuan
 - ✅ Notificaciones en pantalla del estado de la grabación
 
 ### 🔧 Tecnología
-- ✅ **chrome.desktopCapture** para control total
+- ✅ **getDisplayMedia API** estándar web
 - ✅ **Web Audio API** para mezcla de audio profesional
 - ✅ Cancelación de eco y supresión de ruido
 - ✅ Fallbacks inteligentes si el micrófono no está disponible
