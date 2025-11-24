@@ -1,0 +1,104 @@
+================================================================
+EXTENSIÓN DE CHROME - GRABADOR DE PANTALLA
+================================================================
+
+PASO 1: GENERAR LOS ICONOS
+---------------------------
+Antes de cargar la extensión, necesitas generar los iconos.
+
+Opción A - Usando el navegador (RECOMENDADO):
+1. Abre el archivo "create-icons.html" en Chrome
+2. Haz clic en el botón "Generar Iconos"
+3. Se descargarán 3 archivos PNG (icon16.png, icon48.png, icon128.png)
+4. Mueve estos archivos a esta carpeta
+
+Opción B - Usando tus propios iconos:
+1. Crea 3 imágenes PNG:
+   - icon16.png (16x16 píxeles)
+   - icon48.png (48x48 píxeles)
+   - icon128.png (128x128 píxeles)
+2. Colócalos en esta carpeta
+
+
+PASO 2: INSTALAR LA EXTENSIÓN
+------------------------------
+1. Abre Chrome
+2. Ve a: chrome://extensions/
+3. Activa "Modo de desarrollador" (esquina superior derecha)
+4. Haz clic en "Cargar extensión sin empaquetar"
+5. Selecciona esta carpeta
+6. ¡La extensión está instalada!
+
+
+PASO 3: PROBAR CON EL SITIO DEMO (OPCIONAL)
+--------------------------------------------
+¡Incluimos un sitio de prueba listo para usar!
+
+1. Ve a la carpeta "test-site"
+2. Abre "index.html" en Chrome
+3. Sigue las instrucciones en pantalla
+4. Configuración rápida:
+   - URL: (copia la URL completa del archivo)
+   - Selector: #record-button
+
+O inicia un servidor local:
+   cd test-site
+   python -m http.server 8000
+   Luego abre: http://localhost:8000
+
+Lee test-site/README.md para más detalles.
+
+
+PASO 4: CONFIGURAR LA EXTENSIÓN
+--------------------------------
+1. Haz clic en el icono de la extensión (puede estar en el menú de extensiones)
+2. Ingresa la URL del sitio donde quieres grabar
+   Ejemplo: https://ejemplo.com
+   Ejemplo (sitio demo): http://localhost:8000
+3. Ingresa el selector CSS del botón que activará la grabación
+   Ejemplo: #boton-grabar
+   Ejemplo: .clase-boton
+   Ejemplo: button[name="start"]
+   Ejemplo (sitio demo): #record-button
+
+Para encontrar el selector:
+- Haz clic derecho en el botón → Inspeccionar
+- Busca el id, class, o name del botón
+- Si tiene id="mi-boton" usa: #mi-boton
+- Si tiene class="boton" usa: .boton
+
+4. Haz clic en "Guardar Configuración"
+
+
+PASO 5: USAR LA EXTENSIÓN
+--------------------------
+1. Ve al sitio web que configuraste
+2. Haz clic en el botón que especificaste
+3. Chrome te pedirá permiso para compartir pantalla
+4. IMPORTANTE: Selecciona "Pantalla completa" (NO ventana ni pestaña)
+5. Verás un indicador rojo arriba a la derecha
+6. Haz lo que necesites grabar
+7. Haz clic en el mismo botón para detener
+8. El video se descargará automáticamente
+
+
+ARCHIVOS DE LA EXTENSIÓN
+-------------------------
+manifest.json     - Configuración de la extensión
+background.js     - Maneja la grabación
+content.js        - Se inyecta en las páginas
+popup.html        - Interfaz de configuración
+popup.js          - Lógica de configuración
+create-icons.html - Genera los iconos
+test-site/        - Sitio de prueba completo
+README.md         - Documentación completa
+
+
+SOLUCIÓN DE PROBLEMAS
+----------------------
+- Si no funciona, revisa que la URL y el selector sean correctos
+- Recarga la página después de guardar la configuración
+- Revisa la consola (F12) para ver mensajes de error
+- Asegúrate de seleccionar "Pantalla completa" al grabar
+
+Para más información, lee el archivo README.md

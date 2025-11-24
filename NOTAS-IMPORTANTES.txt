@@ -1,0 +1,168 @@
+═══════════════════════════════════════════════════════════════
+  ⚠️  NOTAS IMPORTANTES - VERSIÓN 1.0.2
+═══════════════════════════════════════════════════════════════
+
+🎯 OBJETIVO DE LA EXTENSIÓN
+─────────────────────────────────────────────────────────────
+
+Esta extensión está diseñada para:
+✅ Grabar la PANTALLA COMPLETA del escritorio (no ventanas ni pestañas)
+✅ Capturar audio del sistema por defecto
+✅ Controlar la grabación mediante un botón específico
+✅ Detectar y advertir si no se selecciona pantalla completa
+✅ Monitorear intentos de detención manual
+
+
+📋 COMPORTAMIENTO PREDETERMINADO
+─────────────────────────────────────────────────────────────
+
+1. AL INICIAR GRABACIÓN:
+   • Chrome mostrará un diálogo de selección
+   • La extensión SUGIERE "Pantalla completa" por defecto
+   • El audio del sistema se solicita automáticamente
+   • Aparece un contador de tiempo durante la grabación
+
+2. DURANTE LA GRABACIÓN:
+   • Indicador visible muestra:
+     - Tipo de superficie capturada (monitor/ventana/pestaña)
+     - Estado del audio (✅ Activo / ❌ Sin audio)
+     - Tiempo transcurrido (MM:SS)
+     - Advertencia de no detener manualmente
+   • Si NO se seleccionó pantalla completa: ADVERTENCIA visible
+
+3. SI EL USUARIO DETIENE MANUALMENTE:
+   • Aparece mensaje de error
+   • El video se guarda de todas formas
+   • Se recomienda usar el botón configurado
+
+
+⚠️ LIMITACIONES TÉCNICAS DE CHROME
+─────────────────────────────────────────────────────────────
+
+❌ NO ES POSIBLE:
+   • Forzar la selección de "Pantalla completa"
+     (Chrome siempre permite al usuario elegir)
+
+   • Impedir que el usuario detenga la compartición
+     (Chrome da control total al usuario por seguridad)
+
+   • Ocultar el botón "Dejar de compartir" de Chrome
+     (Es una característica de seguridad del navegador)
+
+✅ LO QUE SÍ HACE LA EXTENSIÓN:
+   • Sugiere pantalla completa como opción predeterminada
+   • Detecta qué tipo de superficie se seleccionó
+   • Advierte visualmente si no es pantalla completa
+   • Monitorea si se detiene manualmente
+   • Muestra advertencias claras al usuario
+   • Captura audio del sistema por defecto
+
+
+🔧 CONFIGURACIONES APLICADAS
+─────────────────────────────────────────────────────────────
+
+En el código se configuró:
+
+displaySurface: 'monitor'
+  → Sugiere pantalla completa al usuario
+
+audio: true
+  → Solicita audio del sistema
+
+systemAudio: 'include'
+  → Incluye audio del sistema si está disponible
+
+surfaceSwitching: 'exclude'
+  → Intenta evitar cambio de superficie durante grabación
+
+monitorTypeSurfaces: 'include'
+  → Incluye monitores en las opciones
+
+preferCurrentTab: false
+  → No prefiere la pestaña actual
+
+
+📊 INDICADOR VISUAL MEJORADO
+─────────────────────────────────────────────────────────────
+
+El indicador ahora muestra:
+
+┌─────────────────────┐
+│ ⏺ GRABANDO          │
+│ Tipo: monitor       │
+│ Audio: ✅ Activo    │
+│ ─────────────────   │
+│ ⚠️ No detengas      │
+│    manualmente      │
+│ 02:45              │  ← Tiempo transcurrido
+└─────────────────────┘
+
+
+🎯 MEJORES PRÁCTICAS
+─────────────────────────────────────────────────────────────
+
+PARA USUARIOS:
+1. Siempre selecciona "Pantalla completa" en el diálogo
+2. Activa "Compartir audio de la pestaña" si aparece
+3. NO uses el botón "Dejar de compartir" de Chrome
+4. USA el botón configurado en el sitio para detener
+5. Presta atención a las advertencias visuales
+
+PARA ADMINISTRADORES:
+1. Capacita a los usuarios sobre el uso correcto
+2. Explica la importancia de seleccionar pantalla completa
+3. Instruye a NO usar el botón de Chrome para detener
+4. Revisa los logs de consola si hay problemas
+5. Verifica que el audio del sistema esté disponible
+
+
+⚙️ DEBUGGING Y LOGS
+─────────────────────────────────────────────────────────────
+
+La extensión registra en la consola:
+
+✅ "Configuración de captura: {displaySurface: 'monitor'}"
+   → Se seleccionó pantalla completa correctamente
+
+⚠️ "Tipo de superficie: window"
+   → Se seleccionó ventana (no pantalla completa)
+
+⚠️ "Usuario detuvo la compartición de pantalla manualmente"
+   → El usuario usó el botón de Chrome en lugar del configurado
+
+✅ "Chunk grabado: XXXXX bytes"
+   → La grabación está funcionando correctamente
+
+✅ "Usando codec: video/webm;codecs=vp9,opus"
+   → Codec utilizado para la grabación
+
+
+🆘 SOLUCIÓN DE PROBLEMAS
+─────────────────────────────────────────────────────────────
+
+PROBLEMA: El usuario siempre selecciona "Ventana"
+SOLUCIÓN: Capacitación y advertencias visuales (ya implementadas)
+
+PROBLEMA: No se captura audio
+SOLUCIÓN: Verificar permisos del sistema operativo
+
+PROBLEMA: El usuario detiene manualmente
+SOLUCIÓN: Advertencias visuales y capacitación
+
+PROBLEMA: La grabación se interrumpe
+SOLUCIÓN: Revisar logs de consola (F12)
+
+
+📚 MÁS INFORMACIÓN
+─────────────────────────────────────────────────────────────
+
+• Ver cambios: CHANGELOG.md
+• Actualizar: ACTUALIZAR.txt
+• Documentación: README.md
+• Inicio rápido: QUICK-START.md
+
+
+═══════════════════════════════════════════════════════════════
+Versión: 1.0.2
+Última actualización: 2024
+═══════════════════════════════════════════════════════════════

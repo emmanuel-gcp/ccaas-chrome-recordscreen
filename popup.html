@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Recorder Config</title>
+  <style>
+    body {
+      width: 400px;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background-color: #f5f5f5;
+    }
+
+    h1 {
+      font-size: 18px;
+      color: #333;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .config-section {
+      background-color: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #555;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+      margin-bottom: 15px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+
+    .help-text {
+      font-size: 12px;
+      color: #777;
+      margin-top: -10px;
+      margin-bottom: 15px;
+      line-height: 1.4;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+
+    button:active {
+      background-color: #3d8b40;
+    }
+
+    .status {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 4px;
+      text-align: center;
+      font-size: 13px;
+      display: none;
+    }
+
+    .status.success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status.error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .example {
+      background-color: #e3f2fd;
+      padding: 10px;
+      border-radius: 4px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #0d47a1;
+    }
+
+    .example strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .example code {
+      background-color: rgba(0,0,0,0.1);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+
+    .recording-status {
+      text-align: center;
+      padding: 10px;
+      margin-bottom: 15px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .recording-status.active {
+      background-color: #ffebee;
+      color: #c62828;
+      border: 2px solid #ef5350;
+    }
+
+    .recording-status.inactive {
+      background-color: #e8f5e9;
+      color: #2e7d32;
+      border: 2px solid #66bb6a;
+    }
+  </style>
+</head>
+<body>
+  <h1>⏺ Screen Recorder Configuration</h1>
+
+  <div class="recording-status inactive" id="recordingStatus">
+    Estado: Inactivo
+  </div>
+
+  <div class="config-section">
+    <label for="targetURL">URL del sitio objetivo:</label>
+    <input
+      type="text"
+      id="targetURL"
+      placeholder="ejemplo: https://mi-sitio.com"
+    />
+    <div class="help-text">
+      Ingresa la URL del sitio donde quieres activar la grabación. Puede ser una URL parcial.
+    </div>
+
+    <label for="buttonSelector">Selector CSS del botón:</label>
+    <input
+      type="text"
+      id="buttonSelector"
+      placeholder="ejemplo: #mi-boton o .clase-boton"
+    />
+    <div class="help-text">
+      Ingresa el selector CSS del botón que activará la grabación. Usa las herramientas de desarrollador (F12) para encontrarlo.
+    </div>
+
+    <div class="example">
+      <strong>Ejemplos de selectores:</strong>
+      <div><code>#start-button</code> - Botón con ID</div>
+      <div><code>.record-btn</code> - Botón con clase</div>
+      <div><code>button[name="record"]</code> - Botón con atributo</div>
+      <div><code>div.container &gt; button</code> - Botón dentro de un div</div>
+    </div>
+  </div>
+
+  <button id="saveBtn">Guardar Configuración</button>
+
+  <div class="status" id="statusMessage"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

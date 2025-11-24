@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Generar Iconos</title>
+</head>
+<body>
+  <h1>Generador de Iconos para Extensión</h1>
+  <p>Abre esta página en Chrome y presiona F12 para ejecutar el código en la consola.</p>
+
+  <script>
+    // Script para generar los iconos directamente en el navegador
+    function createIcon(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo circular
+      ctx.fillStyle = '#f44336';
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Símbolo de grabación (círculo blanco)
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Convertir a blob y descargar
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `icon${size}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    // Generar los tres tamaños
+    console.log('Generando iconos...');
+    createIcon(16);
+    setTimeout(() => createIcon(48), 500);
+    setTimeout(() => createIcon(128), 1000);
+    console.log('Iconos generados. Revisa tus descargas.');
+  </script>
+
+  <button onclick="createIcon(16); setTimeout(() => createIcon(48), 500); setTimeout(() => createIcon(128), 1000);">
+    Generar Iconos
+  </button>
+</body>
+</html>
